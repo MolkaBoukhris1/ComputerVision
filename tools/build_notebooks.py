@@ -375,9 +375,10 @@ dans `main`.
 | 1 | Métriques des 3 modèles et tableau comparatif |
 | 2 | Ensemble (moyenne des probabilités) |
 | 3 | Courbes ROC superposées, matrices de confusion côte à côte |
-| 4 | Grad-CAM des 3 modèles sur les mêmes images (nécessite les poids) |
-| 5 | Désaccords et erreurs communes |
-| 6 | Conclusion : modèle recommandé |"""),
+| 4 | Décalage validation → test (spécificité selon le seuil, métriques au seuil 0,5) |
+| 5 | Grad-CAM des 3 modèles sur les mêmes images (nécessite les poids) |
+| 6 | Désaccords et erreurs communes |
+| 7 | Conclusion : modèle recommandé |"""),
         md(SETUP_MD), code(fill(SETUP_CODE, **kw)),
         md("""## 1. Métriques des 3 modèles
 
@@ -408,7 +409,74 @@ display(table.round(4))'''),
 E.plot_roc_all(RESULTS_DIR, path=fig_dir / "roc_all.png"); plt.show()
 E.plot_confusions(RESULTS_DIR, metrics, fig_dir / "confusions_all.png"); plt.show()
 E.plot_comparison(metrics, fig_dir / "comparison.png"); plt.show()'''),
-        md("""## 4. Grad-CAM des 3 modèles sur les mêmes images
+        md("""## 4. Décalage validation → test
+
+La validation est tirée du dossier `train` de Kermany (mêmes conditions d'acquisition que l'entraînement), alors que
+le dossier `test` officiel provient d'un lot différent. Si les radios **normales** du test sont plus difficiles,
+la spécificité mesurée sur la validation sera **trop optimiste**, et le seuil réglé pour un rappel de 98 % sur la
+validation produira beaucoup de fausses alertes sur le test.
+
+Cette section **décrit** l'écart ; elle ne sert **pas** à re-choisir le seuil (ce serait régler le modèle sur le
+test, donc annoncer une performance gonflée). Elle compare :
+- les métriques au **seuil retenu** (choisi sur la validation) et au **seuil naïf 0,5** ;
+- la spécificité et le rappel en fonction du seuil, sur la validation et sur le test ;
+- la distribution des probabilités prédites pour les radios **normales** (validation vs test)."""),
+        code('''rows = {}
+for n, m in metrics.items():
+    v, te, t05 = m["validation"], m["test"], m.get("test_at_0.5", {})
+    rows[m["display_name"]] = {
+        "seuil retenu": m["threshold"],
+        "rappel val": v["recall"], "rappel test": te["recall"],
+        "spécificité val": v["specificity"], "spécificité test": te["specificity"],
+        "écart spécificité": te["specificity"] - v["specificity"],
+        "AUC val": v["roc_auc"], "AUC test": te["roc_auc"],
+        "FP test (seuil retenu)": te["fp"],
+        "rappel test @0,5": t05.get("recall", np.nan), "spécificité test @0,5": t05.get("specificity", np.nan),
+        "FN test @0,5": t05.get("fn", np.nan), "FP test @0,5": t05.get("fp", np.nan),
+    }
+shift = pd.DataFrame(rows).T
+shift.to_csv(RESULTS_DIR / "decalage_val_test.csv")
+display(shift.style.format("{:.3f}", subset=[c for c in shift.columns if not c.startswith(("FP", "FN"))])
+                   .format("{:.0f}", subset=[c for c in shift.columns if c.startswith(("FP", "FN"))]))
+n_norm = int((merged["test"].y == 0).sum())
+print(f"Radios normales dans le test : {n_norm}")
+for name, gap in shift["écart spécificité"].items():
+    print(f"  {name:28s} écart de spécificité {gap:+.3f}  ->  environ {round(-gap * n_norm) + 0:+d} fausses alertes "
+          "par rapport à ce qu'annonçait la validation")'''),
+        code('''from sklearn.metrics import roc_curve
+cols = [n for n in M.MODEL_NAMES if n in merged["val"].columns] + ["p"]
+label = {**{n: M.DISPLAY_NAMES[n] for n in M.MODEL_NAMES}, "p": M.DISPLAY_NAMES["ensemble"]}
+thr_of = {**{n: metrics[n]["threshold"] for n in cols if n != "p"}, "p": ens_summary["threshold"]}
+fig, axes = plt.subplots(len(cols), 2, figsize=(12, 3.2 * len(cols)), squeeze=False)
+grid_t = np.linspace(0, 1, 201)
+for (ax_c, ax_h), c in zip(axes, cols):
+    for split, ls in [("val", "-"), ("test", "--")]:
+        d = merged[split]
+        y, p = d.y.to_numpy(), d[c].to_numpy()
+        spec = [((p < t) & (y == 0)).sum() / max((y == 0).sum(), 1) for t in grid_t]
+        rec = [((p >= t) & (y == 1)).sum() / max((y == 1).sum(), 1) for t in grid_t]
+        ax_c.plot(grid_t, spec, ls, color="tab:blue", label=f"spécificité {split}")
+        ax_c.plot(grid_t, rec, ls, color="tab:red", label=f"rappel {split}")
+        ax_h.hist(p[y == 0], bins=40, range=(0, 1), alpha=0.5, density=True, label=f"normales {split}")
+    for ax in (ax_c, ax_h):
+        ax.axvline(thr_of[c], color="k", lw=1, label=f"seuil retenu ({thr_of[c]:.2f})")
+        ax.axvline(0.5, color="grey", lw=1, ls=":", label="seuil 0,5")
+    ax_c.set_title(f"{label[c]} : spécificité / rappel selon le seuil"); ax_c.set_xlabel("seuil")
+    ax_c.set_ylim(0, 1.02); ax_c.legend(fontsize=7, loc="lower left")
+    ax_h.set_title(f"{label[c]} : probabilité prédite sur les radios NORMALES"); ax_h.set_xlabel("p(pneumonie)")
+    ax_h.legend(fontsize=7)
+fig.tight_layout()
+fig.savefig(RESULTS_DIR / "figures" / "decalage_val_test.png", dpi=100, bbox_inches="tight"); plt.show()'''),
+        md("""**Lecture** : si la courbe de spécificité du test (tirets bleus) est nettement sous celle de la validation au
+seuil retenu, et si l'histogramme des normales du test est décalé vers la droite, les radios normales du test sont
+jugées « plus pneumoniques » que celles de la validation : c'est un **décalage de distribution**, pas une erreur
+de code. Les métriques au seuil 0,5 montrent l'autre extrémité du compromis : moins de fausses alertes, mais
+plus de pneumonies ratées.
+
+**À rédiger** : ampleur de l'écart pour chaque modèle ; quel modèle (ou l'ensemble) y résiste le mieux ;
+conséquence pour un usage réel (un outil réglé sur un hôpital doit être **re-validé** sur les images d'un autre
+avant usage, et son seuil ré-ajusté sur une validation **locale**, jamais sur le test)."""),
+        md("""## 5. Grad-CAM des 3 modèles sur les mêmes images
 
 Nécessite les poids `models/<modèle>.keras`. Le notebook les cherche dans `models/`, sinon les télécharge depuis la
 **GitHub Release** `RELEASE_TAG` du dépôt (voir README). Si un poids manque, ce modèle est simplement ignoré."""),
@@ -453,7 +521,7 @@ if WITH_WEIGHTS:
     grid(sample, "Grad-CAM : mêmes radios, 3 modèles", "gradcam_3_modeles.png")
 else:
     print("Aucun poids disponible : section ignorée.")'''),
-        md("""## 5. Désaccords et erreurs communes
+        md("""## 6. Désaccords et erreurs communes
 
 Un ensemble n'apporte quelque chose que si les modèles **ne se trompent pas sur les mêmes images**."""),
         code('''t = merged["test"]
@@ -469,7 +537,7 @@ if WITH_WEIGHTS:
     dis = np.where(preds.nunique(axis=1) > 1)[0]
     if len(dis):
         grid(list(dis[:3]), "Images où les modèles sont en désaccord", "gradcam_desaccords.png")'''),
-        md("""## 6. Conclusion : modèle recommandé
+        md("""## 7. Conclusion : modèle recommandé
 
 **Règle de choix, fixée à l'avance et appliquée sur la validation** (choisir sur le test reviendrait à tricher) :
 parmi les candidats (3 modèles + ensemble) dont le rappel de validation atteint 98 %, celui qui a la **meilleure
@@ -488,7 +556,8 @@ if IN_COLAB:
 - quel modèle est recommandé, et pourquoi (rappel, spécificité, AUC, coût d'inférence sur CPU) ;
 - l'ensemble apporte-t-il un gain ? (moins de faux négatifs ? meilleure AUC ? au prix de 3× plus de calcul) ;
 - les 3 modèles regardent-ils les mêmes zones (Grad-CAM) ? erreurs communes ;
-- limites : données pédiatriques d'un seul centre, pas de validation externe, test plus difficile que la validation ;
+- limites : données pédiatriques d'un seul centre, pas de validation externe, **décalage validation → test**
+  (section 4 : spécificité bien plus basse sur le test qu'annoncé par la validation) ;
   **outil d'aide à la décision, ne remplace pas l'avis d'un médecin**."""),
     ]
 
