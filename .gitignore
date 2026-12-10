@@ -1,0 +1,34 @@
+# Environnements et caches
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.claude/
+
+# Secrets
+kaggle.json
+.kaggle/
+.env
+
+# Poids des modèles : trop lourds pour Git (GitHub Releases ou Drive partagé, voir README)
+models/*
+!models/.gitkeep
+*.keras
+*.h5
+
+# Données et sorties locales
+data/
+history/
+fake_data/
+fake_models/
+fake_results/
+export_*/
+*_resultats.zip
+*.executed.ipynb
+
+# Notebooks d'origine : copie intacte dans original/ (la copie à la racine n'est pas versionnée)
+/pneumonia_detection_audit_FN-1.ipynb
+/segmentation_poumons-1.ipynb
+
+# Cahier des charges (document du cours, non redistribué)
+docs/

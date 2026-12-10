@@ -1,0 +1,4 @@
+# Compléments pour Google Colab (TensorFlow, OpenCV, pandas, scikit-learn y sont déjà installés).
+kaggle>=1.6
+kagglehub>=0.3
+reportlab>=4.0

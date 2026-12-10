@@ -1,0 +1,17 @@
+# Environnement local (entraînement + application). Python 3.10 à 3.13.
+# Sous Windows natif, TensorFlow tourne sur CPU : suffisant pour l'application ;
+# pour l'entraînement, utiliser Colab / Kaggle (GPU) ou WSL2.
+tensorflow>=2.18,<2.21
+opencv-python-headless>=4.9
+numpy>=1.26
+pandas>=2.1
+scikit-learn>=1.4
+scipy>=1.11
+matplotlib>=3.8
+pillow>=10.0
+streamlit>=1.45
+reportlab>=4.0
+kagglehub>=0.3
+# notebooks
+nbformat>=5.9
+ipykernel>=6.29
