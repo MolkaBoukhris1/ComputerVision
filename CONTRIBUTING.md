@@ -10,7 +10,7 @@ Règle d'or : **chacun committe depuis son propre compte**, sur **sa** branche, 
 | Amina Kallel | `etudiant3-densenet121` | `notebooks/etudiant3_densenet121.ipynb` | DenseNet121 |
 | Les 3 | `integration-interface` | `notebooks/04_comparaison_integration.ipynb`, `app.py` | Ensemble |
 
-Dépôt : `https://github.com/molka123/ComputerVision`
+Dépôt : `https://github.com/MolkaBoukhris1/ComputerVision`
 
 ---
 
@@ -23,7 +23,7 @@ en local. Les 3 notebooks étudiants sont **générés mais pas committés** : c
    jeton), **sans** README ni .gitignore.
 2. Renseigner le dépôt et les noms (met à jour les badges Colab, le README et ce fichier), committer sur `main` :
    ```
-   python tools/build_notebooks.py --repo molka123/ComputerVision --names "Prénom Nom 1" "Prénom Nom 2" "Prénom Nom 3"
+   python tools/build_notebooks.py --repo MolkaBoukhris1/ComputerVision --names "Prénom Nom 1" "Prénom Nom 2" "Prénom Nom 3"
    git add README.md CONTRIBUTING.md tools/team.json notebooks/04_comparaison_integration.ipynb
    git commit -m "Renseigne le dépôt GitHub et l'équipe"
    ```
@@ -33,7 +33,7 @@ en local. Les 3 notebooks étudiants sont **générés mais pas committés** : c
    git branch -f etudiant2-efficientnet main
    git branch -f etudiant3-densenet121 main
    git branch -f integration-interface main
-   git remote add origin https://github.com/molka123/ComputerVision.git
+   git remote add origin https://github.com/MolkaBoukhris1/ComputerVision.git
    git push -u origin main etudiant1-resnet50 etudiant2-efficientnet etudiant3-densenet121 integration-interface
    ```
 4. Sur GitHub : *Settings > Collaborators* → inviter les 2 autres étudiants (droit *Write*).
@@ -46,7 +46,7 @@ en local. Les 3 notebooks étudiants sont **générés mais pas committés** : c
 Exemple pour l'étudiant 2 (remplacer la branche et le numéro selon le tableau). Python et Git installés.
 
 ```
-git clone https://github.com/molka123/ComputerVision.git
+git clone https://github.com/MolkaBoukhris1/ComputerVision.git
 cd ComputerVision
 git config user.name "Votre Prénom Nom"
 git config user.email "adresse-de-votre-compte-github@exemple.com"
@@ -71,7 +71,7 @@ générer : c'est le même.)
 ## 3. Lancer l'entraînement sur Colab
 
 1. Ouvrir le badge **Open in Colab** de votre ligne dans le README (ou
-   `https://colab.research.google.com/github/molka123/ComputerVision/blob/etudiant2-efficientnet/notebooks/etudiant2_efficientnet.ipynb`).
+   `https://colab.research.google.com/github/MolkaBoukhris1/ComputerVision/blob/etudiant2-efficientnet/notebooks/etudiant2_efficientnet.ipynb`).
 2. *Exécution > Modifier le type d'exécution > GPU T4*.
 3. Secrets Colab (icône 🔑) : `KAGGLE_USERNAME` et `KAGGLE_KEY` (depuis votre `kaggle.json`, voir section c du notebook).
 4. *Exécution > Tout exécuter* (~20 à 40 min). Gardez l'onglet ouvert.

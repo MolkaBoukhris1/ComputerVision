@@ -15,10 +15,10 @@ Radio → src/data.py (prétraitement commun) → 3 modèles (src/models.py) →
 
 | Étudiant | Module | Modèle | Notebook Colab |
 |---|---|---|---|
-| Molka Boukhris | M2 – modèle 1 · données et prétraitement | ResNet50 | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/molka123/ComputerVision/blob/etudiant1-resnet50/notebooks/etudiant1_resnet50.ipynb) `notebooks/etudiant1_resnet50.ipynb` |
-| Tasnim Lammoun | M2 – modèle 2 · évaluation et explicabilité | EfficientNetB0 | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/molka123/ComputerVision/blob/etudiant2-efficientnet/notebooks/etudiant2_efficientnet.ipynb) `notebooks/etudiant2_efficientnet.ipynb` |
-| Amina Kallel | M2 – modèle 3 · interface et rapport | DenseNet121 | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/molka123/ComputerVision/blob/etudiant3-densenet121/notebooks/etudiant3_densenet121.ipynb) `notebooks/etudiant3_densenet121.ipynb` |
-| Les 3 | M1 (commun) · intégration · M3 (interface) | Ensemble | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/molka123/ComputerVision/blob/main/notebooks/04_comparaison_integration.ipynb) `notebooks/04_comparaison_integration.ipynb` |
+| Molka Boukhris | M2 – modèle 1 · données et prétraitement | ResNet50 | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/MolkaBoukhris1/ComputerVision/blob/etudiant1-resnet50/notebooks/etudiant1_resnet50.ipynb) `notebooks/etudiant1_resnet50.ipynb` |
+| Tasnim Lammoun | M2 – modèle 2 · évaluation et explicabilité | EfficientNetB0 | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/MolkaBoukhris1/ComputerVision/blob/etudiant2-efficientnet/notebooks/etudiant2_efficientnet.ipynb) `notebooks/etudiant2_efficientnet.ipynb` |
+| Amina Kallel | M2 – modèle 3 · interface et rapport | DenseNet121 | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/MolkaBoukhris1/ComputerVision/blob/etudiant3-densenet121/notebooks/etudiant3_densenet121.ipynb) `notebooks/etudiant3_densenet121.ipynb` |
+| Les 3 | M1 (commun) · intégration · M3 (interface) | Ensemble | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/MolkaBoukhris1/ComputerVision/blob/main/notebooks/04_comparaison_integration.ipynb) `notebooks/04_comparaison_integration.ipynb` |
 
 Les badges des notebooks étudiants fonctionnent une fois que chaque étudiant a poussé son notebook sur sa branche
 (voir [CONTRIBUTING.md](CONTRIBUTING.md)). Branches : `main` (partie commune), `etudiant1-resnet50`,
@@ -94,7 +94,7 @@ Les fichiers `.keras` (≈ 20 à 95 Mo) **ne sont pas dans Git** (`.gitignore`).
 - **GitHub Releases** (recommandé) : sur GitHub, *Releases > Draft a new release*, tag **`poids-v1`**, joindre
   `resnet50.keras`, `efficientnetb0.keras`, `densenet121.keras` (limite 2 Go par fichier). Le notebook 04 les télécharge
   automatiquement depuis cette release. Téléchargement manuel :
-  `https://github.com/molka123/ComputerVision/releases/download/poids-v1/<modele>.keras`
+  `https://github.com/MolkaBoukhris1/ComputerVision/releases/download/poids-v1/<modele>.keras`
 - **Google Drive partagé** : un dossier `ComputerVision_poids` partagé entre les 3 étudiants.
 
 **Où les placer** : dans `models/` à la racine du projet :
