@@ -1,0 +1,47 @@
+{
+  "name": "resnet50",
+  "display_name": "ResNet50",
+  "file": "resnet50.keras",
+  "gradcam_layer": "conv5_block3_out",
+  "img_size": 224,
+  "preprocessing_version": "gray-crop0.90-224-clahe2.0x8-01",
+  "classes": [
+    "NORMAL",
+    "PNEUMONIA"
+  ],
+  "threshold": 0.4941956102848053,
+  "threshold_rule": "plus grand seuil avec sensibilité >= 98% sur la validation",
+  "val_metrics": {
+    "threshold": 0.4942,
+    "accuracy": 0.9732225300092336,
+    "precision": 0.9838709677419355,
+    "recall": 0.9802224969097652,
+    "specificity": 0.9525547445255474,
+    "f1": 0.9820433436532507,
+    "roc_auc": 0.996436079507006,
+    "tn": 261,
+    "fp": 13,
+    "fn": 16,
+    "tp": 793
+  },
+  "test_metrics": {
+    "threshold": 0.4942,
+    "accuracy": 0.7884615384615384,
+    "precision": 0.749034749034749,
+    "recall": 0.9948717948717949,
+    "specificity": 0.4444444444444444,
+    "f1": 0.8546255506607929,
+    "roc_auc": 0.9527613412228798,
+    "tn": 104,
+    "fp": 130,
+    "fn": 2,
+    "tp": 388,
+    "recall_ci95": [
+      0.9815988308249401,
+      0.9993783460816972
+    ]
+  },
+  "keras_version": "3.15.1",
+  "created_at": "2026-12-11T19:48:00",
+  "splits_fingerprint": "cd55e9827461"
+}
