@@ -1,0 +1,47 @@
+{
+  "name": "densenet121",
+  "display_name": "DenseNet121",
+  "file": "densenet121.keras",
+  "gradcam_layer": "relu",
+  "img_size": 224,
+  "preprocessing_version": "gray-crop0.90-224-clahe2.0x8-01",
+  "classes": [
+    "NORMAL",
+    "PNEUMONIA"
+  ],
+  "threshold": 0.36230629682540894,
+  "threshold_rule": "plus grand seuil avec sensibilité >= 98% sur la validation",
+  "val_metrics": {
+    "threshold": 0.3623,
+    "accuracy": 0.9732225300092336,
+    "precision": 0.9838709677419355,
+    "recall": 0.9802224969097652,
+    "specificity": 0.9525547445255474,
+    "f1": 0.9820433436532507,
+    "roc_auc": 0.9960075067894941,
+    "tn": 261,
+    "fp": 13,
+    "fn": 16,
+    "tp": 793
+  },
+  "test_metrics": {
+    "threshold": 0.3623,
+    "accuracy": 0.8028846153846154,
+    "precision": 0.762278978388998,
+    "recall": 0.9948717948717949,
+    "specificity": 0.4829059829059829,
+    "f1": 0.8631813125695217,
+    "roc_auc": 0.9560486522024984,
+    "tn": 113,
+    "fp": 121,
+    "fn": 2,
+    "tp": 388,
+    "recall_ci95": [
+      0.9815988308249401,
+      0.9993783460816972
+    ]
+  },
+  "keras_version": "3.15.1",
+  "created_at": "2026-12-12T10:43:47",
+  "splits_fingerprint": "cd55e9827461"
+}
