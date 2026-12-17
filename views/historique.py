@@ -25,7 +25,7 @@ with st.container(border=True):
     labels = f2.multiselect("Résultat", ["Pneumonie", "Normal"], default=[], placeholder="Tous")
     first = df.date.min().date()
     period = f3.date_input("Période", value=(first, datetime.now().date()), format="DD/MM/YYYY")
-    only_dis = f4.toggle("Désaccords seulement", help="Analyses où les modèles n'ont pas donné le même résultat")
+    only_dis = f4.toggle("Discordants seulement", help="Analyses dont les résultats internes ne concordent pas")
 
 view = df
 if search:
@@ -43,18 +43,21 @@ if only_dis:
 c1, c2, c3 = st.columns(3)
 c1.metric("Analyses affichées", len(view), border=True)
 c2.metric("dont « Pneumonie »", int((view.ensemble_label == "Pneumonie").sum()), border=True)
-c3.metric("dont désaccords", int(view.desaccord.sum()), border=True)
+c3.metric("dont discordants", int(view.desaccord.sum()), border=True)
 
-table = view.assign(Date=view.date.dt.strftime("%d/%m/%Y %H:%M"),
-                    Accord=view.desaccord.map({True: "Désaccord", False: "Unanime"}))
+table = view.assign(patient_ref=view.patient_ref.fillna("-"), Date=view.date.dt.strftime("%d/%m/%Y %H:%M"),
+                    Accord=view.desaccord.map({True: "Discordant", False: "Concordant"}),
+                    Résultat=view.ensemble_label.map(lambda l: ui.clinical_label(l) if l else "-"))
+cols = ["id", "Date", "filename", "patient_ref", "Résultat", "Accord"]
+if user.technical:
+    cols += ["ensemble_probability", "ensemble_threshold", "resnet50_probability", "efficientnetb0_probability",
+             "densenet121_probability"]
 st.dataframe(
-    table[["id", "Date", "filename", "patient_ref", "ensemble_label", "ensemble_probability",
-           "ensemble_threshold", "resnet50_probability", "efficientnetb0_probability",
-           "densenet121_probability", "Accord"]],
+    table[cols],
     hide_index=True, width="stretch", height=min(42 + 35 * len(table), 520),
     column_config={
         "id": st.column_config.NumberColumn("N°", format="%d"),
-        "filename": "Fichier", "patient_ref": "Référence", "ensemble_label": "Résultat",
+        "filename": "Fichier", "patient_ref": "Référence",
         "ensemble_probability": st.column_config.ProgressColumn("P(ensemble)", min_value=0.0, max_value=1.0,
                                                                 format="%.2f"),
         "ensemble_threshold": st.column_config.NumberColumn("Seuil", format="%.2f"),

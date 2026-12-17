@@ -20,18 +20,21 @@ with st.expander("Utiliser l'application", expanded=True, icon=":material/radiol
     ])
 
 with st.expander("Lire les résultats", icon=":material/fact_check:"):
-    st.markdown(f"""
-- **Résultat principal (ensemble)** : moyenne des probabilités des 3 modèles, comparée au seuil de l'ensemble.
-  C'est le résultat le plus fiable (meilleure AUC sur le test).
-- **Seuil de décision** : il n'est pas 0,5. Il est choisi sur la validation pour **détecter au moins 98 % des
-  pneumonies** : l'outil préfère une fausse alerte à une pneumonie ratée.
-- **Score de confiance** : distance entre la probabilité et le seuil. 50 % = exactement sur le seuil
-  (cas limite), 100 % = probabilité 0 (Normal) ou 1 (Pneumonie).
-- **Vote** : nombre de modèles qui concluent à une pneumonie. Un **désaccord** signale un cas à relire.
-- **Grad-CAM** : en rouge, les zones qui ont le plus pesé dans la décision. Sur une pneumonie, elles devraient
-  être dans les poumons ; si elles sont ailleurs (texte, bords, cou), méfiance. Grad-CAM n'est **pas** une
-  segmentation de la lésion.
+    st.markdown("""
+- **Résultat** : « Signes évocateurs de pneumonie » (rouge) ou « Pas de signe de pneumonie détecté » (vert).
+  L'outil est réglé pour **détecter au moins 98 % des pneumonies** : il préfère une fausse alerte à une
+  pneumonie manquée. Un résultat vert n'exclut donc pas une pathologie.
+- **Certitude** : *élevée*, *modérée* ou *faible*, selon la distance entre le score et le seuil de décision.
+  Une certitude faible signale un **cas limite**.
+- **Concordance** : l'image est analysée par trois réseaux de neurones indépendants. S'ils ne concluent pas
+  tous pareil, le résultat est marqué **discordant** : cas à relire en priorité.
+- **Carte des zones** : en rouge, les régions qui ont le plus guidé l'outil. Sur une pneumonie, elles devraient
+  être dans les poumons ; si elles sont ailleurs (texte, bords, cou), le résultat est moins fiable. Ce n'est
+  **pas** une délimitation de la lésion.
+- **Tableau de bord** : activité, répartition des résultats et liste des cas à relire.
 """)
+    st.caption("Les probabilités, seuils et résultats par modèle s'affichent si vous activez "
+               "« Afficher les détails techniques » dans Mon compte.")
 
 with st.expander("Méthode", icon=":material/science:"):
     st.markdown("""

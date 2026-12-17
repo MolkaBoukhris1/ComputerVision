@@ -20,7 +20,7 @@ RED, GREEN, AMBER = "#b42318", "#067647", "#b54708"
 
 PAGES = {  # chemins des pages, pour st.page_link / st.switch_page
     "connexion": "views/connexion.py", "inscription": "views/inscription.py",
-    "accueil": "views/accueil.py", "analyse": "views/analyse.py", "historique": "views/historique.py",
+    "accueil": "views/accueil.py", "tableau_de_bord": "views/tableau_de_bord.py", "analyse": "views/analyse.py", "historique": "views/historique.py",
     "modeles": "views/modeles.py", "aide": "views/aide.py", "compte": "views/compte.py",
 }
 
@@ -135,6 +135,24 @@ def esc(text) -> str:
     for ch in "*_`[]#|~":
         s = s.replace(ch, "\\" + ch)
     return s
+
+
+def clinical_label(label: str) -> str:
+    return "Signes évocateurs de pneumonie" if label == "Pneumonie" else "Pas de signe de pneumonie détecté"
+
+
+HIGH, LOW = 0.85, 0.65   # seuils de certitude sur le score de confiance (0,5 = sur le seuil, 1 = loin)
+
+
+def certainty(confidence: float) -> str:
+    """Score de confiance (0,5 à 1) traduit en mots."""
+    return "élevée" if confidence >= HIGH else "modérée" if confidence >= LOW else "faible"
+
+
+def is_borderline(probability: float, threshold: float) -> bool:
+    """Cas limite = certitude faible (même règle partout : analyse, historique, tableau de bord)."""
+    from .inference import confidence_of
+    return confidence_of(probability, threshold) < LOW
 
 
 def label_color(label: str) -> str:

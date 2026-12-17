@@ -19,6 +19,9 @@ ITERATIONS = 600_000
 MIN_PASSWORD = 8
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 ROLES = ["Médecin", "Interne / résident", "Manipulateur radio", "Étudiant", "Autre"]
+# Profils cliniques : les détails techniques (noms des modèles, seuils, Grad-CAM par modèle) sont masqués
+# par défaut ; chacun peut les afficher dans « Mon compte ».
+CLINICAL_ROLES = {"Médecin", "Interne / résident", "Manipulateur radio"}
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
@@ -31,6 +34,7 @@ CREATE TABLE IF NOT EXISTS users (
     last_login TEXT
 )
 """
+COLS = "id, email, full_name, role, created_at, last_login, show_technical"
 
 
 class AuthError(ValueError):
@@ -45,6 +49,14 @@ class User:
     role: str | None
     created_at: str
     last_login: str | None
+    show_technical: int | None = None   # None = selon le profil
+
+    @property
+    def technical(self) -> bool:
+        """Afficher les détails techniques (modèles, seuils, performances) ?"""
+        if self.show_technical is not None:
+            return bool(self.show_technical)
+        return self.role not in CLINICAL_ROLES
 
     @property
     def first_name(self) -> str:
@@ -90,17 +102,21 @@ class UserStore:
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         with self._conn() as c:
             c.execute(SCHEMA)
+            cols = {r[1] for r in c.execute("PRAGMA table_info(users)")}
+            if "show_technical" not in cols:
+                c.execute("ALTER TABLE users ADD COLUMN show_technical INTEGER")
 
     def _conn(self):
         return sqlite3.connect(self.db_path)
 
     @staticmethod
     def _row_to_user(row) -> User:
-        return User(id=row[0], email=row[1], full_name=row[2], role=row[3], created_at=row[4], last_login=row[5])
+        return User(id=row[0], email=row[1], full_name=row[2], role=row[3], created_at=row[4], last_login=row[5],
+                    show_technical=row[6])
 
     def get(self, user_id: int) -> User | None:
         with self._conn() as c:
-            row = c.execute("SELECT id, email, full_name, role, created_at, last_login FROM users WHERE id = ?",
+            row = c.execute(f"SELECT {COLS} FROM users WHERE id = ?",
                             (user_id,)).fetchone()
         return self._row_to_user(row) if row else None
 
@@ -149,6 +165,12 @@ class UserStore:
             raise AuthError("Indiquez votre nom complet.")
         with self._conn() as c:
             c.execute("UPDATE users SET full_name = ?, role = ? WHERE id = ?", (full_name, role, user_id))
+        return self.get(user_id)
+
+    def set_technical(self, user_id: int, value: bool | None) -> User:
+        with self._conn() as c:
+            c.execute("UPDATE users SET show_technical = ? WHERE id = ?",
+                      (None if value is None else int(value), user_id))
         return self.get(user_id)
 
     def change_password(self, user_id: int, current: str, new: str, confirm: str) -> None:

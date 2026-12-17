@@ -114,6 +114,9 @@ def main():
         check(True, "refus : mauvais mot de passe")
     stored = users._conn().execute("SELECT password_hash FROM users").fetchone()[0]
     check("motdepasse1" not in stored and stored.startswith("pbkdf2_sha256$"), "mot de passe haché")
+    doc = users.register("Dr Test", "doc@exemple.com", "motdepasse1", "motdepasse1", "Médecin")
+    check(u.technical and not doc.technical, "détails techniques selon le profil")
+    check(users.set_technical(doc.id, True).technical, "préférence « détails techniques »")
 
     h = History(tmp / "h.db")
     i = h.add("x.png", "abc", {r.name: r.probability for r in res}, ens.label, ens.probability, ens.threshold,

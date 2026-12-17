@@ -13,8 +13,8 @@ from src.report import DISCLAIMER, build_pdf_report
 user = ui.require_user()
 predictors, status = ui.models_state()
 
-ui.header("Nouvelle analyse", "Téléversez une radiographie thoracique de face : les 3 modèles l'analysent "
-                              "et leur moyenne donne le résultat principal.")
+ui.header("Nouvelle analyse", "Téléversez une radiographie thoracique de face : le résultat s'affiche en "
+                              "quelques secondes, avec un rapport PDF.")
 
 if not predictors:
     st.error(f"Aucun modèle utilisable dans `{ui.MODELS_DIR}`. Placez-y `resnet50.keras`, `efficientnetb0.keras` "
@@ -54,7 +54,7 @@ if run and uploaded is not None:
     from src.inference import analyse
 
     try:
-        with st.spinner(f"Analyse par {len(predictors)} modèle(s)… (quelques secondes sur CPU)"):
+        with st.spinner("Analyse en cours… (quelques secondes)"):
             x01, results, ens, sha = analyse(uploaded.getvalue(), predictors, ui.RESULTS_DIR)
     except Exception as exc:  # image illisible, format inattendu…
         with right:
@@ -79,42 +79,59 @@ with right:
                        "votre historique.")
         st.stop()
 
+    import numpy as np
+
     from src.inference import overlay
 
     x01, results, ens = current["x01"], current["results"], current["ens"]
     n = len(results)
     color = ui.label_color(ens.label)
     agree = ens.votes in (0, n)
-    borderline = abs(ens.probability - ens.threshold) < 0.1
+    borderline = ui.is_borderline(ens.probability, ens.threshold)
+    tech = user.technical
 
+    # ------------------------------------------------ Verdict, en langage clinique
+    level = ui.certainty(ens.confidence)
+    sub = (f"Certitude {level} · " + (f"les {n} analyses concordent" if agree
+                                      else f"{ens.votes} analyse(s) sur {n} en faveur d'une pneumonie"))
+    if tech:
+        sub += f" · P = {ens.probability:.3f} (seuil {ens.threshold:.3f})"
     st.markdown(
         f"<div class='verdict' style='background:{color}'>"
-        f"<div class='lbl'>Résultat principal · ensemble des {n} modèles</div>"
-        f"<div class='val'>{ens.label}</div>"
-        f"<div class='sub'>Score de confiance {ens.confidence:.0%} · {ens.votes} modèle(s) sur {n} "
-        f"en faveur d'une pneumonie</div></div>", unsafe_allow_html=True)
+        f"<div class='lbl'>Résultat de l'analyse automatique</div>"
+        f"<div class='val'>{ui.clinical_label(ens.label)}</div>"
+        f"<div class='sub'>{sub}</div></div>", unsafe_allow_html=True)
 
     if not agree:
-        st.warning("**Les modèles ne sont pas d'accord** : cas à relire avec attention par un médecin.",
-                   icon=":material/report:")
+        st.warning("**Résultat discordant** : les analyses ne donnent pas toutes le même résultat. "
+                   "Cas à relire attentivement.", icon=":material/report:")
     elif borderline:
-        st.info("**Cas limite** : la probabilité est proche du seuil de décision. Relecture recommandée.",
+        st.info("**Cas limite** : le score est proche du seuil de décision. Relecture recommandée.",
                 icon=":material/info:")
-    if ens.threshold_source != "validation":
-        st.caption("Seuil de l'ensemble provisoire (moyenne des seuils des modèles) : le notebook 04 "
-                   "n'a pas encore fixé le seuil validé.")
+    elif ens.label == "Pneumonie":
+        st.info("À confronter aux données cliniques et à l'interprétation de la radiographie par un médecin.",
+                icon=":material/stethoscope:")
+    else:
+        st.success("Aucun signe de pneumonie détecté par l'outil. Cela n'exclut pas une pathologie : "
+                   "l'outil est réglé pour détecter au moins 98 % des pneumonies, pas 100 %.",
+                   icon=":material/check_circle:")
 
-    k1, k2, k3 = st.columns(3)
-    k1.metric("Probabilité moyenne", f"{ens.probability:.3f}", border=True,
-              help="Moyenne des probabilités de pneumonie données par les modèles.")
-    k2.metric("Seuil de décision", f"{ens.threshold:.3f}", border=True,
-              help="Choisi sur la validation pour détecter au moins 98 % des pneumonies.")
-    k3.metric("Score de confiance", f"{ens.confidence:.0%}", border=True,
-              help="Distance au seuil : 50 % = exactement sur le seuil, 100 % = probabilité 0 ou 1.")
+    # ------------------------------------------------ Image et zones d'intérêt
+    mean_map = np.mean([r.heatmap for r in results], axis=0)
+    i1, i2 = st.columns(2)
+    i1.image(x01[..., 0], caption="Radiographie (après prétraitement)", width="stretch", clamp=True)
+    i2.image(overlay(x01, mean_map, alpha), caption="Zones qui ont le plus influencé l'analyse (en rouge)",
+             width="stretch")
+    st.caption("La carte de chaleur montre où l'outil a « regardé » ; ce n'est pas une délimitation de lésion. "
+               "Si les zones rouges sont hors des poumons, le résultat est moins fiable.")
 
     overlays = {r.name: overlay(x01, r.heatmap, alpha) for r in results}
-    tab_cam, tab_detail, tab_img = st.tabs(["Cartes Grad-CAM", "Détail par modèle", "Image prétraitée"])
-    with tab_cam:
+    with st.expander("Détails techniques (par modèle)", expanded=tech, icon=":material/tune:"):
+        st.caption(f"L'outil combine {n} réseaux de neurones entraînés séparément ; le résultat ci-dessus est la "
+                   "moyenne de leurs probabilités, comparée à un seuil choisi pour détecter au moins 98 % des "
+                   "pneumonies.")
+        if ens.threshold_source != "validation":
+            st.caption("Seuil de l'ensemble provisoire (moyenne des seuils des modèles).")
         cols = st.columns(n)
         for col, r in zip(cols, results):
             with col:
@@ -122,19 +139,15 @@ with right:
                 st.image(overlays[r.name], width="stretch")
                 st.progress(min(max(r.probability, 0.0), 1.0),
                             text=f"P = {r.probability:.3f} · seuil {r.threshold:.3f}")
-        st.caption("Rouge = zones qui ont le plus influencé la prédiction. Grad-CAM montre où le modèle "
-                   "regarde, pas une lésion confirmée.")
-    with tab_detail:
         st.dataframe(pd.DataFrame([{
             "Modèle": r.display_name, "Résultat": r.label, "P(pneumonie)": r.probability,
-            "Seuil": r.threshold, "Confiance": r.confidence} for r in results]),
+            "Seuil": r.threshold, "Confiance": r.confidence} for r in results]
+            + [{"Modèle": "Ensemble (moyenne)", "Résultat": ens.label, "P(pneumonie)": ens.probability,
+                "Seuil": ens.threshold, "Confiance": ens.confidence}]),
             hide_index=True, width="stretch", column_config={
                 "P(pneumonie)": st.column_config.ProgressColumn(min_value=0.0, max_value=1.0, format="%.3f"),
                 "Seuil": st.column_config.NumberColumn(format="%.3f"),
                 "Confiance": st.column_config.NumberColumn(format="percent")})
-        st.caption("Chaque modèle a son propre seuil, choisi sur la validation (rappel ≥ 98 %).")
-    with tab_img:
-        st.image(x01[..., 0], caption="Après prétraitement : recadrage, 224×224, CLAHE", width=320, clamp=True)
 
     pdf = build_pdf_report(
         x01,

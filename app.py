@@ -27,19 +27,23 @@ if user is None:
     nav = st.navigation([
         st.Page(ui.PAGES["connexion"], title="Connexion", icon=":material/login:", default=True),
         st.Page(ui.PAGES["inscription"], title="Inscription", icon=":material/person_add:"),
-        *[st.Page(ui.PAGES[k]) for k in ["accueil", "analyse", "historique", "modeles", "aide", "compte"]],
+        *[st.Page(ui.PAGES[k]) for k in ["accueil", "tableau_de_bord", "analyse", "historique", "modeles", "aide",
+                                         "compte"]],
     ], position="hidden")
 else:
+    # Le médecin n'a pas besoin de connaître les modèles : la page technique n'apparaît que si
+    # « Afficher les détails techniques » est activé (par défaut pour les profils non cliniques).
+    infos = [st.Page(ui.PAGES["aide"], title="Aide et limites", icon=":material/help:")]
+    if user.technical:
+        infos.insert(0, st.Page(ui.PAGES["modeles"], title="Performances des modèles", icon=":material/insights:"))
     nav = st.navigation({
-        "": [st.Page(ui.PAGES["accueil"], title="Accueil", icon=":material/home:", default=True)],
+        "": [st.Page(ui.PAGES["accueil"], title="Accueil", icon=":material/home:", default=True),
+             st.Page(ui.PAGES["tableau_de_bord"], title="Tableau de bord", icon=":material/dashboard:")],
         "Diagnostic": [
             st.Page(ui.PAGES["analyse"], title="Nouvelle analyse", icon=":material/radiology:"),
             st.Page(ui.PAGES["historique"], title="Historique", icon=":material/history:"),
         ],
-        "Informations": [
-            st.Page(ui.PAGES["modeles"], title="Performances des modèles", icon=":material/insights:"),
-            st.Page(ui.PAGES["aide"], title="Aide et limites", icon=":material/help:"),
-        ],
+        "Informations": infos,
         "Compte": [st.Page(ui.PAGES["compte"], title="Mon compte", icon=":material/account_circle:")],
     })
     with st.sidebar:
@@ -48,11 +52,12 @@ else:
         predictors, _ = ui.models_state()
         n_ok = len(predictors)
         if n_ok == 3:
-            st.success("3 modèles sur 3 prêts", icon=":material/check_circle:")
+            st.success("3 modèles sur 3 prêts" if user.technical else "Système prêt", icon=":material/check_circle:")
         elif n_ok:
-            st.warning(f"{n_ok} modèle(s) sur 3 prêts", icon=":material/warning:")
+            st.warning(f"{n_ok} modèle(s) sur 3 prêts" if user.technical else "Système en mode dégradé",
+                       icon=":material/warning:")
         else:
-            st.error("Aucun modèle chargé", icon=":material/error:")
+            st.error("Aucun modèle chargé" if user.technical else "Système indisponible", icon=":material/error:")
         if st.button("Se déconnecter", icon=":material/logout:", width="stretch"):
             ui.log_out()
             st.rerun()

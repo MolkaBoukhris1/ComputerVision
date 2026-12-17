@@ -55,6 +55,15 @@ with right:
                 else:
                     st.success("Mot de passe modifié.")
 
+with st.container(border=True):
+    st.markdown("#### Affichage")
+    tech = st.toggle("Afficher les détails techniques", value=user.technical,
+                     help="Noms des 3 modèles, probabilités, seuils, cartes par modèle et page « Performances des "
+                          "modèles ». Masqués par défaut pour les profils cliniques.")
+    if tech != user.technical:
+        ui.users().set_technical(user.id, tech)
+        st.rerun()
+
 with st.expander("Supprimer mon compte", icon=":material/delete:"):
     st.markdown("Votre compte **et tout votre historique** seront définitivement supprimés.")
     with st.form("delete_account"):

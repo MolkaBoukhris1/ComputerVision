@@ -4,7 +4,9 @@ import streamlit as st
 from src import evaluate as E
 from src import ui
 
-ui.require_user()
+user = ui.require_user()
+if not user.technical:
+    st.switch_page(ui.PAGES["tableau_de_bord"])
 ui.header("Performances des modèles",
           "Mesurées sur 624 radiographies de test jamais vues pendant l'entraînement.")
 
