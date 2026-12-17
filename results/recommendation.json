@@ -1,0 +1,4 @@
+{
+  "recommended": "ensemble",
+  "reason": "Ensemble (moyenne des 3) : sensibilité val = 0.980 (cible 98%), meilleure spécificité val = 0.978, AUC val = 0.9978."
+}

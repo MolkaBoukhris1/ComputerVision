@@ -1,0 +1,57 @@
+{
+  "model": "ensemble",
+  "display_name": "Ensemble (moyenne des 3)",
+  "threshold": 0.6709728961189588,
+  "threshold_rule": "plus grand seuil avec sensibilité >= 98% sur la validation",
+  "validation": {
+    "threshold": 0.671,
+    "accuracy": 0.9796860572483841,
+    "precision": 0.9924906132665833,
+    "recall": 0.9802224969097652,
+    "specificity": 0.9781021897810219,
+    "f1": 0.986318407960199,
+    "roc_auc": 0.9977939783277544,
+    "tn": 268,
+    "fp": 6,
+    "fn": 16,
+    "tp": 793
+  },
+  "test": {
+    "threshold": 0.671,
+    "accuracy": 0.8125,
+    "precision": 0.7724550898203593,
+    "recall": 0.9923076923076923,
+    "specificity": 0.5128205128205128,
+    "f1": 0.8686868686868687,
+    "roc_auc": 0.9599934253780408,
+    "tn": 120,
+    "fp": 114,
+    "fn": 3,
+    "tp": 387,
+    "recall_ci95": [
+      0.977685494669046,
+      0.9984108432353107
+    ]
+  },
+  "test_at_0.5": {
+    "threshold": 0.5,
+    "accuracy": 0.7788461538461539,
+    "precision": 0.7404580152671756,
+    "recall": 0.9948717948717949,
+    "specificity": 0.4188034188034188,
+    "f1": 0.849015317286652,
+    "roc_auc": 0.9599934253780408,
+    "tn": 98,
+    "fp": 136,
+    "fn": 2,
+    "tp": 388
+  },
+  "youden_threshold_val": 0.6867246131102244,
+  "n_val": 1083,
+  "n_test": 624,
+  "members": [
+    "resnet50",
+    "efficientnetb0",
+    "densenet121"
+  ]
+}
