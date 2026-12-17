@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 
+import pandas as pd
 import streamlit as st
 
 from . import models as M
@@ -99,23 +100,116 @@ def require_user() -> User:
 # --------------------------------------------------------------------------
 CSS = """
 <style>
-.block-container {padding-top: 2.2rem; max-width: 1250px;}
-h1 {font-size: 1.9rem !important;}
-.page-sub {color: #667085; margin-top: -0.6rem; margin-bottom: 1.2rem;}
-.verdict {border-radius: 14px; padding: 1.1rem 1.3rem; color: white; margin-bottom: 0.6rem;}
-.verdict .lbl {font-size: 0.85rem; opacity: 0.9; text-transform: uppercase; letter-spacing: 0.04em;}
-.verdict .val {font-size: 2.1rem; font-weight: 700; line-height: 1.2;}
+/* ---------- mise en page générale ---------- */
+.block-container {padding-top: 3.4rem; padding-bottom: 3rem; max-width: 1250px;}
+header[data-testid="stHeader"] {background: transparent;}
+h1 {font-size: 1.8rem !important; font-weight: 700 !important; letter-spacing: -0.01em;}
+h4, h5 {font-weight: 650 !important;}
+.page-sub {color: #667085; margin-top: -0.7rem; margin-bottom: 1.3rem;}
+.muted {color:#667085; font-size:0.9rem;}
+
+/* ---------- cartes blanches et douces sur fond gris clair ---------- */
+[data-testid="stVerticalBlockBorderWrapper"], div[data-testid="stVerticalBlock"].st-key-card,
+[data-testid="stMetric"] {background: #ffffff; border-radius: 14px;}
+[data-testid="stVerticalBlockBorderWrapper"] {box-shadow: 0 1px 2px rgba(16,24,40,.05), 0 1px 3px rgba(16,24,40,.06);}
+[data-testid="stMetric"] {padding: 0.9rem 1rem !important; box-shadow: 0 1px 2px rgba(16,24,40,.05);}
+[data-testid="stMetricValue"] {font-weight: 700; color: #0b3d75;}
+[data-testid="stSidebar"] {background: #ffffff; border-right: 1px solid #e4e7ec;}
+.stButton button, .stDownloadButton button {border-radius: 10px; font-weight: 600;}
+
+/* ---------- barre du haut ---------- */
+.topbar {display:flex; align-items:center; justify-content:space-between; gap:1rem; background:#ffffff;
+         border:1px solid #e4e7ec; border-radius:14px; padding:0.55rem 1rem; margin-bottom:1.4rem;
+         box-shadow: 0 1px 2px rgba(16,24,40,.05);}
+.topbar .brand {display:flex; align-items:center; gap:0.55rem; font-weight:700; color:#0b3d75; font-size:1.05rem;}
+.topbar .brand .logo {width:2rem; height:2rem; border-radius:9px; display:flex; align-items:center;
+         justify-content:center; background:linear-gradient(135deg,#0b6bcb,#36b3e6); font-size:1.05rem;}
+.topbar .brand small {display:block; font-weight:500; color:#667085; font-size:0.75rem; margin-top:-0.15rem;}
+.topbar .right {display:flex; align-items:center; gap:1rem; color:#475467; font-size:0.88rem;}
+.topbar .date {white-space:nowrap;}
+.topbar .who {display:flex; align-items:center; gap:0.55rem;}
+.topbar .avatar {width:2.1rem; height:2.1rem; border-radius:50%; background:#e0edfb; color:#0b6bcb;
+         display:flex; align-items:center; justify-content:center; font-weight:700; font-size:0.85rem;}
+.topbar .name {font-weight:600; color:#101828; line-height:1.1;}
+.role {display:inline-block; padding:0.05rem 0.5rem; border-radius:999px; font-size:0.72rem; font-weight:600;
+       background:#ecfdf3; color:#067647;}
+.role.tech {background:#f4f3ff; color:#5925dc;}
+
+/* ---------- bandeau d'accueil ---------- */
+.hero {border-radius:18px; padding:1.6rem 1.8rem; color:white; margin-bottom:1.1rem;
+       background: radial-gradient(circle at 85% 20%, rgba(255,255,255,.18) 0, transparent 40%),
+                   linear-gradient(120deg,#0b4f9c 0%,#0b6bcb 55%,#36a3e6 100%);}
+.hero .hello {font-size:1.9rem; font-weight:750; line-height:1.2;}
+.hero .sub {opacity:.92; margin-top:0.35rem; font-size:1rem;}
+.hero .chips {margin-top:0.9rem; display:flex; gap:0.5rem; flex-wrap:wrap;}
+.hero .chip {background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.25); border-radius:999px;
+             padding:0.2rem 0.75rem; font-size:0.85rem;}
+
+/* ---------- éléments existants ---------- */
+.verdict {border-radius: 16px; padding: 1.1rem 1.3rem; color: white; margin-bottom: 0.6rem;
+          box-shadow: 0 4px 14px rgba(16,24,40,.12);}
+.verdict .lbl {font-size: 0.8rem; opacity: 0.9; text-transform: uppercase; letter-spacing: 0.05em;}
+.verdict .val {font-size: 2rem; font-weight: 700; line-height: 1.2;}
 .verdict .sub {font-size: 0.92rem; opacity: 0.95;}
 .pill {display: inline-block; padding: 0.15rem 0.6rem; border-radius: 999px; font-weight: 600;
        font-size: 0.85rem; color: white;}
 .step {display:flex; gap:0.7rem; align-items:flex-start; margin-bottom:0.55rem;}
-.step .n {flex:0 0 1.7rem; height:1.7rem; border-radius:50%; background:#0b6bcb; color:white;
+.step .n {flex:0 0 1.7rem; height:1.7rem; border-radius:50%; background:#e0edfb; color:#0b6bcb;
           display:flex; align-items:center; justify-content:center; font-weight:700; font-size:0.9rem;}
 .auth-title {text-align:center; margin-bottom:0.2rem;}
 .auth-sub {text-align:center; color:#667085; margin-bottom:1.2rem;}
-.muted {color:#667085; font-size:0.9rem;}
+.role-card {display:flex; gap:0.6rem; padding:0.45rem 0; border-bottom:1px solid #f2f4f7; font-size:0.88rem;}
+.role-card:last-child {border-bottom:none;}
+.role-card .ic {font-size:1.25rem; line-height:1.3;}
 </style>
 """
+
+JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
+MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre",
+        "novembre", "décembre"]
+
+
+def date_fr(d=None) -> str:
+    from datetime import datetime
+    d = d or datetime.now()
+    return f"{JOURS[d.weekday()]} {d.day} {MOIS[d.month - 1]} {d.year}"
+
+
+def salutation() -> str:
+    from datetime import datetime
+    return "Bonsoir" if datetime.now().hour >= 18 else "Bonjour"
+
+
+def initials(user) -> str:
+    words = [w for w in user.display_name.split() if w.lower().rstrip(".") not in {"dr", "pr", "docteur"}]
+    return "".join(w[0] for w in words[:2]).upper() or "?"
+
+
+def role_badge(user) -> str:
+    if not user.role:
+        return ""
+    cls = "role tech" if user.technical else "role"
+    return f"<span class='{cls}'>{esc(user.role)}</span>"
+
+
+def topbar(user):
+    """Barre du haut, affichée sur toutes les pages une fois connecté."""
+    st.markdown(
+        f"<div class='topbar'><div class='brand'><div class='logo'>🫁</div>"
+        f"<div>PneumoScan<small>Aide au diagnostic de la pneumonie</small></div></div>"
+        f"<div class='right'><span class='date'>📅 {date_fr().capitalize()}</span>"
+        f"<div class='who'><div class='avatar'>{initials(user)}</div>"
+        f"<div><div class='name'>{esc(user.display_name)}</div>{role_badge(user)}</div></div></div></div>",
+        unsafe_allow_html=True)
+
+
+def role_explanations():
+    """Liste des profils avec leur explication (inscription, Mon compte)."""
+    from .auth import ROLE_INFO
+    st.markdown("".join(
+        f"<div class='role-card'><div class='ic'>{icon}</div><div><b>{role}</b><br>"
+        f"<span class='muted'>{text}</span></div></div>" for role, (icon, text) in ROLE_INFO.items()),
+        unsafe_allow_html=True)
 
 
 def inject_css():
@@ -153,6 +247,13 @@ def is_borderline(probability: float, threshold: float) -> bool:
     """Cas limite = certitude faible (même règle partout : analyse, historique, tableau de bord)."""
     from .inference import confidence_of
     return confidence_of(probability, threshold) < LOW
+
+
+def to_review(df):
+    """Masque des analyses « à relire » : résultat discordant ou cas limite (même règle partout)."""
+    discordant = df.votes.notna() & (df.votes > 0) & (df.votes < df.n_models)
+    limite = [is_borderline(p, t) for p, t in zip(df.ensemble_probability, df.ensemble_threshold)]
+    return discordant | pd.Series(limite, index=df.index, dtype=bool)
 
 
 def label_color(label: str) -> str:

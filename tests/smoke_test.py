@@ -117,6 +117,8 @@ def main():
     doc = users.register("Dr Test", "doc@exemple.com", "motdepasse1", "motdepasse1", "Médecin")
     check(u.technical and not doc.technical, "détails techniques selon le profil")
     check(users.set_technical(doc.id, True).technical, "préférence « détails techniques »")
+    sb = users.register("sarra ben ali", "sb@exemple.com", "motdepasse1", "motdepasse1", "Médecin")
+    check(sb.full_name == "Sarra Ben Ali" and sb.greeting_name == "Dr Ben Ali", "nom en majuscules + salutation « Dr »")
 
     h = History(tmp / "h.db")
     i = h.add("x.png", "abc", {r.name: r.probability for r in res}, ens.label, ens.probability, ens.threshold,

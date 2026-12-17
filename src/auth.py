@@ -22,6 +22,18 @@ ROLES = ["Médecin", "Interne / résident", "Manipulateur radio", "Étudiant", "
 # Profils cliniques : les détails techniques (noms des modèles, seuils, Grad-CAM par modèle) sont masqués
 # par défaut ; chacun peut les afficher dans « Mon compte ».
 CLINICAL_ROLES = {"Médecin", "Interne / résident", "Manipulateur radio"}
+# Explication de chaque profil (affichée à l'inscription et dans « Mon compte »)
+ROLE_INFO = {
+    "Médecin": ("🩺", "Médecin thésé (urgentiste, pneumologue, radiologue, généraliste…). Vue clinique : résultat "
+                     "en langage médical, sans détails techniques. Salutation « Dr ».",),
+    "Interne / résident": ("🧑‍⚕️", "Médecin en formation. Même vue clinique que le médecin : utile pour un second "
+                                  "regard pendant la garde, toujours avec validation par un senior.",),
+    "Manipulateur radio": ("🩻", "Réalise les radiographies. Vue clinique : permet de repérer tôt les clichés à "
+                                "faire relire en priorité par un médecin (tri, pas diagnostic).",),
+    "Étudiant": ("🎓", "Étudiant en médecine, en informatique ou en IA. Vue technique : noms des 3 modèles, "
+                      "probabilités, seuils, cartes par modèle et page « Performances des modèles ».",),
+    "Autre": ("🔬", "Enseignant, chercheur, membre du jury, développeur… Vue technique complète, comme l'étudiant.",),
+}
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
@@ -52,6 +64,25 @@ class User:
     show_technical: int | None = None   # None = selon le profil
 
     @property
+    def display_name(self) -> str:
+        """Nom avec majuscules : « molka boukhris » -> « Molka Boukhris »."""
+        return " ".join("-".join(w[:1].upper() + w[1:] for w in part.split("-")) for part in self.full_name.split())
+
+    @property
+    def greeting_name(self) -> str:
+        """Comment saluer : « Dr Boukhris » / « Dr Ben Ali » pour un médecin (tout sauf le prénom), sinon le prénom."""
+        words = self.display_name.split()
+        if words and words[0].lower().rstrip(".") in {"dr", "docteur", "pr", "professeur"}:
+            title, words = ("Pr" if words[0].lower().startswith("p") else "Dr"), words[1:]
+        else:
+            title = "Dr" if self.role == "Médecin" else None
+        if not words:
+            return title or self.email
+        if not title:
+            return words[0]
+        return f"{title} {' '.join(words[1:]) if len(words) > 1 else words[0]}"
+
+    @property
     def technical(self) -> bool:
         """Afficher les détails techniques (modèles, seuils, performances) ?"""
         if self.show_technical is not None:
@@ -60,7 +91,7 @@ class User:
 
     @property
     def first_name(self) -> str:
-        return self.full_name.split()[0] if self.full_name.strip() else self.email
+        return self.display_name.split()[0] if self.full_name.strip() else self.email
 
 
 def hash_password(password: str, salt: bytes | None = None, iterations: int = ITERATIONS) -> str:
@@ -90,6 +121,14 @@ def password_problems(password: str) -> list[str]:
     if not re.search(r"\d", password):
         problems.append("au moins un chiffre")
     return problems
+
+
+def nice_name(name: str) -> str:
+    """Majuscules si le nom est saisi tout en minuscules ou tout en majuscules : « molka boukhris » -> « Molka Boukhris »."""
+    name = " ".join(name.split())
+    if name == name.lower() or name == name.upper():
+        name = " ".join("-".join(w[:1].upper() + w[1:].lower() for w in part.split("-")) for part in name.split())
+    return name
 
 
 def normalize_email(email: str) -> str:
@@ -126,7 +165,7 @@ class UserStore:
 
     def register(self, full_name: str, email: str, password: str, password_confirm: str,
                  role: str | None = None) -> User:
-        full_name, email = full_name.strip(), normalize_email(email)
+        full_name, email = nice_name(full_name), normalize_email(email)
         if len(full_name) < 2:
             raise AuthError("Indiquez votre nom complet.")
         if not EMAIL_RE.match(email):
@@ -160,7 +199,7 @@ class UserStore:
         return self.get(row[0])
 
     def update_profile(self, user_id: int, full_name: str, role: str | None) -> User:
-        full_name = full_name.strip()
+        full_name = nice_name(full_name)
         if len(full_name) < 2:
             raise AuthError("Indiquez votre nom complet.")
         with self._conn() as c:

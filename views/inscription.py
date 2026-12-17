@@ -2,7 +2,7 @@
 import streamlit as st
 
 from src import ui
-from src.auth import MIN_PASSWORD, ROLES, AuthError
+from src.auth import MIN_PASSWORD, ROLE_INFO, ROLES, AuthError
 
 _, mid, _ = st.columns([1, 1.3, 1])
 with mid:
@@ -14,7 +14,11 @@ with mid:
         with st.form("register"):
             full_name = st.text_input("Nom complet", placeholder="Prénom Nom")
             email = st.text_input("Adresse e-mail", placeholder="nom@exemple.com")
-            role = st.selectbox("Profil", ROLES, index=None, placeholder="Choisissez votre profil")
+            role = st.selectbox("Profil", ROLES, index=None, placeholder="Choisissez votre profil",
+                                format_func=lambda r: f"{ROLE_INFO[r][0]}  {r}",
+                                help="Le profil adapte l'affichage : vue clinique ou vue technique.")
+            with st.expander("Quel profil choisir ?", icon=":material/info:"):
+                ui.role_explanations()
             c1, c2 = st.columns(2)
             password = c1.text_input("Mot de passe", type="password",
                                      help=f"Au moins {MIN_PASSWORD} caractères, avec une lettre et un chiffre.")

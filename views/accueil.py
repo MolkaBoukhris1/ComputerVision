@@ -10,10 +10,20 @@ user = ui.require_user()
 predictors, status = ui.models_state()
 
 if st.session_state.pop("welcome", False):
-    st.toast(f"Bienvenue {user.first_name} ! Votre compte est créé.", icon="🎉")
+    st.toast(f"Bienvenue {user.greeting_name} ! Votre compte est créé.", icon="🎉")
 
-ui.header(f"Bonjour {ui.esc(user.full_name)}",
-          "Déposez une radiographie thoracique : résultat en quelques secondes, avec un rapport PDF.")
+s = ui.history().stats(user.id)
+_all = ui.history().to_dataframe(user.id)
+n_review = int(ui.to_review(_all).sum()) if not _all.empty else 0
+chips = [f"🩻 {s['total']} analyse(s) réalisée(s)"]
+if n_review:
+    chips.append(f"⚠️ {n_review} cas à relire")
+st.markdown(
+    f"<div class='hero'><div class='hello'>{ui.salutation()} {ui.esc(user.greeting_name)} 👋</div>"
+    f"<div class='sub'>Déposez une radiographie thoracique : résultat en quelques secondes, "
+    f"avec la carte des zones analysées et un rapport PDF.</div>"
+    f"<div class='chips'>{''.join(f'<span class=chip>{c}</span>' for c in chips)}</div></div>",
+    unsafe_allow_html=True)
 
 c_cta, c_dash, c_help, _ = st.columns([1, 1, 1, 1.4])
 if c_cta.button("Nouvelle analyse", type="primary", icon=":material/radiology:", width="stretch"):
@@ -23,13 +33,12 @@ if c_dash.button("Tableau de bord", icon=":material/dashboard:", width="stretch"
 if c_help.button("Lire les résultats", icon=":material/help:", width="stretch"):
     st.switch_page(ui.PAGES["aide"])
 
-s = ui.history().stats(user.id)
 m1, m2, m3, m4 = st.columns(4)
-m1.metric("Analyses réalisées", s["total"], border=True)
-m2.metric("Signes de pneumonie", s["pneumonie"], border=True)
-m3.metric("Sans signe de pneumonie", s["normal"], border=True)
-m4.metric("Résultats discordants", s["desaccords"], border=True,
-          help="Analyses dont les résultats internes ne concordent pas : cas à relire en priorité.")
+m1.metric("🩻 Analyses", s["total"], border=True)
+m2.metric("🔴 Suspicion", s["pneumonie"], border=True)
+m3.metric("🟢 Sans signe", s["normal"], border=True)
+m4.metric("⚠️ À relire", n_review, border=True,
+          help="Résultat discordant ou cas limite (certitude faible) : à relire en priorité.")
 
 left, right = st.columns([1.6, 1])
 with left:

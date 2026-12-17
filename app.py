@@ -18,6 +18,7 @@ from src import ui
 
 st.set_page_config(page_title="PneumoScan : aide au diagnostic", page_icon="🫁", layout="wide")
 ui.inject_css()
+st.logo(str(ui.ROOT / "assets" / "logo.svg"), size="large", icon_image=str(ui.ROOT / "assets" / "icon.svg"))
 
 user = ui.current_user()
 
@@ -47,8 +48,6 @@ else:
         "Compte": [st.Page(ui.PAGES["compte"], title="Mon compte", icon=":material/account_circle:")],
     })
     with st.sidebar:
-        st.markdown(f"**{ui.esc(user.full_name)}**  \n<span class='muted'>{ui.esc(user.role or user.email)}</span>",
-                    unsafe_allow_html=True)
         predictors, _ = ui.models_state()
         n_ok = len(predictors)
         if n_ok == 3:
@@ -63,4 +62,6 @@ else:
             st.rerun()
         ui.disclaimer_short()
 
+if user is not None:
+    ui.topbar(user)
 nav.run()

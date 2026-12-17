@@ -4,7 +4,7 @@ from datetime import datetime
 import streamlit as st
 
 from src import ui
-from src.auth import MIN_PASSWORD, ROLES, AuthError
+from src.auth import MIN_PASSWORD, ROLE_INFO, ROLES, AuthError
 
 user = ui.require_user()
 ui.header("Mon compte", ui.esc(user.email))
@@ -27,7 +27,10 @@ with left:
         with st.form("profile"):
             name = st.text_input("Nom complet", value=user.full_name)
             role = st.selectbox("Profil", ROLES, index=ROLES.index(user.role) if user.role in ROLES else None,
-                                placeholder="Choisissez votre profil")
+                                placeholder="Choisissez votre profil",
+                                format_func=lambda r: f"{ROLE_INFO[r][0]}  {r}")
+            with st.expander("Quel profil choisir ?", icon=":material/info:"):
+                ui.role_explanations()
             st.text_input("Adresse e-mail", value=user.email, disabled=True,
                           help="L'adresse e-mail sert d'identifiant et ne peut pas être modifiée.")
             if st.form_submit_button("Enregistrer", type="primary"):
