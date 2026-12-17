@@ -67,9 +67,14 @@ def build_pdf_report(image01: np.ndarray, models: list[dict], ensemble: dict | N
     doc = SimpleDocTemplate(buf, pagesize=A4, leftMargin=1.6 * cm, rightMargin=1.6 * cm,
                             topMargin=1.4 * cm, bottomMargin=1.4 * cm,
                             title="Rapport d'analyse radiographique", author="Aide au diagnostic pneumonie")
-    info = f"Généré le {date:%d/%m/%Y à %H:%M} · fichier : {meta.get('filename', '-')}"
+    from xml.sax.saxutils import escape
+    info = f"Généré le {date:%d/%m/%Y à %H:%M} · fichier : {escape(str(meta.get('filename', '-')))}"
     if meta.get("analysis_id") is not None:
         info += f" · analyse n° {meta['analysis_id']}"
+    if meta.get("user"):
+        info += f"<br/>Demandée par : {escape(str(meta['user']))}"
+    if meta.get("patient_ref"):
+        info += f" · référence : {escape(str(meta['patient_ref']))}"
     story = [Paragraph("Rapport d'analyse : radiographie pulmonaire", title), Paragraph(info, small),
              Spacer(1, 0.3 * cm)]
 

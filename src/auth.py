@@ -1,0 +1,169 @@
+"""Comptes utilisateurs de l'application (SQLite locale).
+
+Les mots de passe ne sont jamais stockés en clair : PBKDF2-HMAC-SHA256, sel aléatoire de 16 octets,
+600 000 itérations (recommandation OWASP), comparaison en temps constant.
+Base : la même que l'historique (history/analyses.db), table `users`.
+"""
+from __future__ import annotations
+
+import hashlib
+import hmac
+import re
+import secrets
+import sqlite3
+from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
+
+ITERATIONS = 600_000
+MIN_PASSWORD = 8
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+ROLES = ["Médecin", "Interne / résident", "Manipulateur radio", "Étudiant", "Autre"]
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    email TEXT NOT NULL UNIQUE,
+    full_name TEXT NOT NULL,
+    role TEXT,
+    password_hash TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    last_login TEXT
+)
+"""
+
+
+class AuthError(ValueError):
+    """Erreur affichable telle quelle à l'utilisateur."""
+
+
+@dataclass(frozen=True)
+class User:
+    id: int
+    email: str
+    full_name: str
+    role: str | None
+    created_at: str
+    last_login: str | None
+
+    @property
+    def first_name(self) -> str:
+        return self.full_name.split()[0] if self.full_name.strip() else self.email
+
+
+def hash_password(password: str, salt: bytes | None = None, iterations: int = ITERATIONS) -> str:
+    salt = salt or secrets.token_bytes(16)
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, iterations)
+    return f"pbkdf2_sha256${iterations}${salt.hex()}${digest.hex()}"
+
+
+def verify_password(password: str, stored: str) -> bool:
+    try:
+        algo, iterations, salt_hex, digest_hex = stored.split("$")
+        if algo != "pbkdf2_sha256":
+            return False
+        digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), bytes.fromhex(salt_hex), int(iterations))
+        return hmac.compare_digest(digest.hex(), digest_hex)
+    except (ValueError, TypeError):
+        return False
+
+
+def password_problems(password: str) -> list[str]:
+    """Règles du mot de passe : liste vide = mot de passe accepté."""
+    problems = []
+    if len(password) < MIN_PASSWORD:
+        problems.append(f"au moins {MIN_PASSWORD} caractères")
+    if not re.search(r"[A-Za-zÀ-ÿ]", password):
+        problems.append("au moins une lettre")
+    if not re.search(r"\d", password):
+        problems.append("au moins un chiffre")
+    return problems
+
+
+def normalize_email(email: str) -> str:
+    return email.strip().lower()
+
+
+class UserStore:
+    def __init__(self, db_path: str | Path = "history/analyses.db"):
+        self.db_path = Path(db_path)
+        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        with self._conn() as c:
+            c.execute(SCHEMA)
+
+    def _conn(self):
+        return sqlite3.connect(self.db_path)
+
+    @staticmethod
+    def _row_to_user(row) -> User:
+        return User(id=row[0], email=row[1], full_name=row[2], role=row[3], created_at=row[4], last_login=row[5])
+
+    def get(self, user_id: int) -> User | None:
+        with self._conn() as c:
+            row = c.execute("SELECT id, email, full_name, role, created_at, last_login FROM users WHERE id = ?",
+                            (user_id,)).fetchone()
+        return self._row_to_user(row) if row else None
+
+    def count(self) -> int:
+        with self._conn() as c:
+            return int(c.execute("SELECT COUNT(*) FROM users").fetchone()[0])
+
+    def register(self, full_name: str, email: str, password: str, password_confirm: str,
+                 role: str | None = None) -> User:
+        full_name, email = full_name.strip(), normalize_email(email)
+        if len(full_name) < 2:
+            raise AuthError("Indiquez votre nom complet.")
+        if not EMAIL_RE.match(email):
+            raise AuthError("Adresse e-mail invalide.")
+        problems = password_problems(password)
+        if problems:
+            raise AuthError("Le mot de passe doit contenir " + ", ".join(problems) + ".")
+        if password != password_confirm:
+            raise AuthError("Les deux mots de passe ne sont pas identiques.")
+        try:
+            with self._conn() as c:
+                cur = c.execute(
+                    "INSERT INTO users (email, full_name, role, password_hash, created_at) VALUES (?,?,?,?,?)",
+                    (email, full_name, role, hash_password(password), datetime.now().isoformat(timespec="seconds")))
+                user_id = int(cur.lastrowid)
+        except sqlite3.IntegrityError:
+            raise AuthError("Un compte existe déjà avec cette adresse e-mail.") from None
+        return self.get(user_id)
+
+    def authenticate(self, email: str, password: str) -> User:
+        email = normalize_email(email)
+        with self._conn() as c:
+            row = c.execute("SELECT id, password_hash FROM users WHERE email = ?", (email,)).fetchone()
+        # Même message (et même coût de calcul) que l'e-mail existe ou non
+        stored = row[1] if row else hash_password("leurre", b"0" * 16)
+        if not (verify_password(password, stored) and row):
+            raise AuthError("E-mail ou mot de passe incorrect.")
+        with self._conn() as c:
+            c.execute("UPDATE users SET last_login = ? WHERE id = ?",
+                      (datetime.now().isoformat(timespec="seconds"), row[0]))
+        return self.get(row[0])
+
+    def update_profile(self, user_id: int, full_name: str, role: str | None) -> User:
+        full_name = full_name.strip()
+        if len(full_name) < 2:
+            raise AuthError("Indiquez votre nom complet.")
+        with self._conn() as c:
+            c.execute("UPDATE users SET full_name = ?, role = ? WHERE id = ?", (full_name, role, user_id))
+        return self.get(user_id)
+
+    def change_password(self, user_id: int, current: str, new: str, confirm: str) -> None:
+        with self._conn() as c:
+            row = c.execute("SELECT password_hash FROM users WHERE id = ?", (user_id,)).fetchone()
+        if not row or not verify_password(current, row[0]):
+            raise AuthError("Mot de passe actuel incorrect.")
+        problems = password_problems(new)
+        if problems:
+            raise AuthError("Le nouveau mot de passe doit contenir " + ", ".join(problems) + ".")
+        if new != confirm:
+            raise AuthError("Les deux nouveaux mots de passe ne sont pas identiques.")
+        with self._conn() as c:
+            c.execute("UPDATE users SET password_hash = ? WHERE id = ?", (hash_password(new), user_id))
+
+    def delete(self, user_id: int) -> None:
+        with self._conn() as c:
+            c.execute("DELETE FROM users WHERE id = ?", (user_id,))

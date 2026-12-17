@@ -1,0 +1,15 @@
+[theme]
+base = "light"
+primaryColor = "#0b6bcb"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f4f7fb"
+textColor = "#101828"
+borderColor = "#e4e7ec"
+showWidgetBorder = true
+baseRadius = "0.6rem"
+
+[client]
+toolbarMode = "minimal"
+
+[server]
+maxUploadSize = 20

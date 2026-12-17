@@ -95,10 +95,34 @@ def main():
                             "n_models": 3}, {"filename": "x.png", "analysis_id": 1})
     check(pdf[:4] == b"%PDF" and len(pdf) > 5000, f"rapport PDF ({len(pdf) // 1024} Ko)")
     (tmp / "rapport_test.pdf").write_bytes(pdf)
+    from src.auth import AuthError, UserStore
+    users = UserStore(tmp / "h.db")
+    u = users.register("Test Utilisateur", "Test@Exemple.com", "motdepasse1", "motdepasse1", "Étudiant")
+    check(users.authenticate("test@exemple.com", "motdepasse1").id == u.id, "inscription + connexion")
+    for args, what in [(("Autre", "test@exemple.com", "motdepasse1", "motdepasse1"), "e-mail en double"),
+                       (("Autre", "a@b.fr", "court1", "court1"), "mot de passe trop court"),
+                       (("Autre", "a@b.fr", "motdepasse1", "motdepasse2"), "confirmation différente")]:
+        try:
+            users.register(*args)
+            check(False, f"refus : {what}")
+        except AuthError:
+            check(True, f"refus : {what}")
+    try:
+        users.authenticate("test@exemple.com", "mauvais1")
+        check(False, "refus : mauvais mot de passe")
+    except AuthError:
+        check(True, "refus : mauvais mot de passe")
+    stored = users._conn().execute("SELECT password_hash FROM users").fetchone()[0]
+    check("motdepasse1" not in stored and stored.startswith("pbkdf2_sha256$"), "mot de passe haché")
+
     h = History(tmp / "h.db")
-    i = h.add("x.png", "abc", {r.name: r.probability for r in res}, ens.label, ens.probability, ens.threshold)
-    df = h.to_dataframe()
-    check(i == 1 and len(df) == 1 and df.densenet121_probability[0] == 0.7, "historique SQLite")
+    i = h.add("x.png", "abc", {r.name: r.probability for r in res}, ens.label, ens.probability, ens.threshold,
+              user_id=u.id, patient_ref="DOSSIER-1", votes=ens.votes)
+    h.add("y.png", "def", {r.name: r.probability for r in res}, ens.label, ens.probability, ens.threshold,
+          user_id=u.id + 1)
+    df = h.to_dataframe(u.id)
+    check(i == 1 and len(df) == 1 and df.densenet121_probability[0] == 0.7, "historique SQLite par utilisateur")
+    check(h.stats(u.id)["total"] == 1 and h.stats(u.id)["desaccords"] == 1, "statistiques de l'historique")
     print("\nTous les tests sont passés. Fichiers de test :", tmp)
 
 
