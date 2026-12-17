@@ -76,7 +76,8 @@ class History:
         with self._conn() as c:
             row = c.execute(
                 "SELECT COUNT(*), SUM(ensemble_label = 'Pneumonie'), SUM(ensemble_label = 'Normal'),"
-                " SUM(votes IS NOT NULL AND votes > 0 AND votes < n_models), MAX(created_at)"
+                " SUM(votes IS NOT NULL AND ((ensemble_label = 'Pneumonie' AND votes < n_models)"
+                " OR (ensemble_label = 'Normal' AND votes > 0))), MAX(created_at)"
                 " FROM analyses_v2 WHERE user_id = ?", (user_id,)).fetchone()
         return {"total": row[0] or 0, "pneumonie": row[1] or 0, "normal": row[2] or 0,
                 "desaccords": row[3] or 0, "last": row[4]}

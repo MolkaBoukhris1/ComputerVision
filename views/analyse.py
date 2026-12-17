@@ -86,14 +86,14 @@ with right:
     x01, results, ens = current["x01"], current["results"], current["ens"]
     n = len(results)
     color = ui.label_color(ens.label)
-    agree = ens.votes in (0, n)
+    agree = all(r.label == ens.label for r in results)   # chaque modèle d'accord avec la moyenne
     borderline = ui.is_borderline(ens.probability, ens.threshold)
     tech = user.technical
 
     # ------------------------------------------------ Verdict, en langage clinique
     level = ui.certainty(ens.confidence)
     sub = (f"Certitude {level} · " + (f"les {n} analyses concordent" if agree
-                                      else f"{ens.votes} analyse(s) sur {n} en faveur d'une pneumonie"))
+                                      else f"{sum(r.label == ens.label for r in results)} analyse(s) sur {n} en accord avec ce résultat"))
     if tech:
         sub += f" · P = {ens.probability:.3f} (seuil {ens.threshold:.3f})"
     st.markdown(

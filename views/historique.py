@@ -16,7 +16,7 @@ if df.empty:
     st.stop()
 
 df["date"] = pd.to_datetime(df.created_at)
-df["desaccord"] = df.votes.notna() & (df.votes > 0) & (df.votes < df.n_models)
+df["desaccord"] = ui.discordant(df)
 
 # ---------------------------------------------------------------- Filtres
 with st.container(border=True):

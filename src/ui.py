@@ -249,11 +249,20 @@ def is_borderline(probability: float, threshold: float) -> bool:
     return confidence_of(probability, threshold) < LOW
 
 
+def discordant(df):
+    """Discordant = au moins un modèle ne donne pas le même résultat que la moyenne (l'ensemble).
+
+    Attention : 3 votes « pneumonie » avec une moyenne sous le seuil de l'ensemble est discordant aussi.
+    """
+    votes_for_label = df.votes.where(df.ensemble_label == "Pneumonie", df.n_models - df.votes)
+    return df.votes.notna() & (votes_for_label < df.n_models)
+
+
 def to_review(df):
     """Masque des analyses « à relire » : résultat discordant ou cas limite (même règle partout)."""
-    discordant = df.votes.notna() & (df.votes > 0) & (df.votes < df.n_models)
+    discordant_ = discordant(df)
     limite = [is_borderline(p, t) for p, t in zip(df.ensemble_probability, df.ensemble_threshold)]
-    return discordant | pd.Series(limite, index=df.index, dtype=bool)
+    return discordant_ | pd.Series(limite, index=df.index, dtype=bool)
 
 
 def label_color(label: str) -> str:
